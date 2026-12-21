@@ -1,0 +1,566 @@
+<div class="max-w-7xl mx-auto px-3 sm:px-4 py-6 sm:py-8 space-y-6">
+  <!-- Encabezado principal -->
+  <div class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-xl">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-[#D4AF37]">Panel Administrativo</span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Barbería R Navajas</h1>
+      <p class="text-xs sm:text-sm text-stone-400 mt-1">
+        {{ getFormattedDateLabel() }} · 12h AM/PM · Comida 4:00 PM – 5:00 PM.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 rounded-xl bg-[#091716]/90 border border-[#234b46] px-3.5 py-2.5">
+      <label class="text-xs text-stone-400">Fecha:</label>
+      <input
+        type="date"
+        [(ngModel)]="selectedDate"
+        (change)="loadAppointments()"
+        class="bg-[#0d2421] border border-[#234b46] rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+    </div>
+  </div>
+
+  <!-- Navegación de pestañas (1 hilera compacta) -->
+  <div class="flex items-stretch gap-2 overflow-x-auto pb-1">
+    <button
+      type="button"
+      (click)="activeAdminTab = 'agenda'; stopScanner()"
+      class="px-4 py-2.5 rounded-xl border text-xs font-bold whitespace-nowrap transition cursor-pointer"
+      [class]="activeAdminTab === 'agenda'
+        ? 'bg-[#D4AF37] border-[#D4AF37] text-[#091716]'
+        : 'bg-[#0d2421] border-[#234b46] text-stone-300 hover:border-[#D4AF37]/60'">
+      Agenda y Horarios
+    </button>
+
+    <button
+      type="button"
+      (click)="activeAdminTab = 'walkin'; stopScanner()"
+      class="px-4 py-2.5 rounded-xl border text-xs font-bold whitespace-nowrap transition cursor-pointer"
+      [class]="activeAdminTab === 'walkin'
+        ? 'bg-[#D4AF37] border-[#D4AF37] text-[#091716]'
+        : 'bg-[#0d2421] border-[#234b46] text-stone-300 hover:border-[#D4AF37]/60'">
+      Registro Rápido
+    </button>
+
+    <button
+      type="button"
+      (click)="activeAdminTab = 'qr'"
+      class="px-4 py-2.5 rounded-xl border text-xs font-bold whitespace-nowrap transition cursor-pointer"
+      [class]="activeAdminTab === 'qr'
+        ? 'bg-[#D4AF37] border-[#D4AF37] text-[#091716]'
+        : 'bg-[#0d2421] border-[#234b46] text-stone-300 hover:border-[#D4AF37]/60'">
+      Escanear QR
+    </button>
+
+    <button
+      type="button"
+      (click)="activeAdminTab = 'clients'; stopScanner(); loadClientsDirectory()"
+      class="px-4 py-2.5 rounded-xl border text-xs font-bold whitespace-nowrap transition cursor-pointer"
+      [class]="activeAdminTab === 'clients'
+        ? 'bg-[#D4AF37] border-[#D4AF37] text-[#091716]'
+        : 'bg-[#0d2421] border-[#234b46] text-stone-300 hover:border-[#D4AF37]/60'">
+      Clientes ({{ clients.length }})
+    </button>
+  </div>
+
+  <!-- PESTAÑA 1: AGENDA Y HORARIOS -->
+  @if (activeAdminTab === 'agenda') {
+    <!-- Estadísticas en hilera horizontal -->
+    <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+      <div class="rounded-2xl bg-gradient-to-br from-[#102e2a] to-[#091716] border border-[#234b46] p-3.5 sm:p-5">
+        <p class="text-[10px] sm:text-xs uppercase tracking-wider text-stone-400">Completados</p>
+        <p class="text-xl sm:text-3xl font-extrabold text-emerald-400 mt-1">{{ completedTodayCount }}</p>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-[#102e2a] to-[#091716] border border-[#234b46] p-3.5 sm:p-5">
+        <p class="text-[10px] sm:text-xs uppercase tracking-wider text-stone-400">Pendientes</p>
+        <p class="text-xl sm:text-3xl font-extrabold text-amber-300 mt-1">{{ scheduledTodayCount }}</p>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-[#102e2a] to-[#091716] border border-[#234b46] p-3.5 sm:p-5">
+        <p class="text-[10px] sm:text-xs uppercase tracking-wider text-stone-400">Ingresos</p>
+        <p class="text-xl sm:text-3xl font-extrabold text-[#D4AF37] mt-1">${{ revenueToday }}</p>
+      </div>
+    </div>
+
+    <!-- Horario tipo escuela (2 sillas) -->
+    <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-4 sm:p-6 space-y-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1f443f] pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#D4AF37]">Horarios del Día Disponibles</h2>
+          <p class="text-xs text-stone-400">
+            Toca un espacio libre para registrar rápido en esa hora · Comida fija de 4:00 PM a 5:00 PM.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] text-stone-300">
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Completado</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-300"></span> Pendiente</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-stone-500"></span> Comida</span>
+        </div>
+      </div>
+
+      @if (loading) {
+        <p class="text-xs text-amber-300 py-8 text-center">Cargando horarios...</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="text-xs uppercase text-stone-400 border-b border-[#1f443f]">
+                <th class="py-2.5 px-2 sm:px-3 w-24 sm:w-36">Hora</th>
+                <th class="py-2.5 px-2 sm:px-3">Silla Titular</th>
+                <th class="py-2.5 px-2 sm:px-3">Silla Aprendiz</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#183834]">
+              @for (slot of timeSlots; track slot) {
+                @if (isLunchSlot(slot)) {
+                  <tr class="bg-[#091716]/70">
+                    <td class="py-3 px-2 sm:px-3 font-bold text-stone-400 whitespace-nowrap text-xs sm:text-sm">4:00 PM – 5:00 PM</td>
+                    <td colspan="2" class="py-3 px-2 sm:px-3 text-center text-xs font-semibold text-stone-400">
+                      Hora de Comida (4:00 PM – 5:00 PM)
+                    </td>
+                  </tr>
+                } @else {
+                  @let ownerAppt = getSlotAppointment(slot, 'owner');
+                  @let apprenticeAppt = getSlotAppointment(slot, 'apprentice');
+                  <tr>
+                    <td class="py-2.5 px-2 sm:px-3 font-bold text-[#D4AF37] align-top whitespace-nowrap text-xs sm:text-sm">
+                      {{ formatSlot12h(slot) }}
+                    </td>
+
+                    <td class="py-2 px-1.5 sm:px-3 align-top">
+                      @if (ownerAppt) {
+                        <div
+                          class="rounded-xl p-2 sm:p-2.5 border text-xs space-y-0.5"
+                          [class]="ownerAppt.status === 'completed'
+                            ? 'bg-emerald-950/50 border-emerald-500/40'
+                            : 'bg-amber-950/40 border-amber-500/40'">
+                          <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold text-white truncate">{{ ownerAppt.profiles?.full_name || ownerAppt.guest_name || 'Cliente' }}</p>
+                            <span class="font-extrabold text-[#D4AF37] shrink-0">${{ ownerAppt.price_charged }}</span>
+                          </div>
+                          <p class="text-[11px] text-stone-300 truncate">
+                            {{ ownerAppt.services?.name || 'Servicio' }} · {{ ownerAppt.status === 'completed' ? 'Completado' : 'Pendiente' }}
+                          </p>
+                        </div>
+                      } @else {
+                        <button
+                          type="button"
+                          (click)="openWalkInAtSlot(slot, 'owner')"
+                          class="w-full rounded-xl p-2 sm:p-2.5 border border-dashed border-[#234b46] hover:border-[#D4AF37] bg-[#091716]/50 hover:bg-[#133631] text-[11px] sm:text-xs text-stone-300 hover:text-[#D4AF37] transition cursor-pointer text-left">
+                          + Libre (Titular)
+                        </button>
+                      }
+                    </td>
+
+                    <td class="py-2 px-1.5 sm:px-3 align-top">
+                      @if (apprenticeAppt) {
+                        <div
+                          class="rounded-xl p-2 sm:p-2.5 border text-xs space-y-0.5"
+                          [class]="apprenticeAppt.status === 'completed'
+                            ? 'bg-emerald-950/50 border-emerald-500/40'
+                            : 'bg-amber-950/40 border-amber-500/40'">
+                          <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold text-white truncate">{{ apprenticeAppt.profiles?.full_name || apprenticeAppt.guest_name || 'Cliente' }}</p>
+                            <span class="font-extrabold text-[#D4AF37] shrink-0">${{ apprenticeAppt.price_charged }}</span>
+                          </div>
+                          <p class="text-[11px] text-stone-300 truncate">
+                            {{ apprenticeAppt.services?.name || 'Servicio' }} · {{ apprenticeAppt.status === 'completed' ? 'Completado' : 'Pendiente' }}
+                          </p>
+                        </div>
+                      } @else {
+                        <button
+                          type="button"
+                          (click)="openWalkInAtSlot(slot, 'apprentice')"
+                          class="w-full rounded-xl p-2 sm:p-2.5 border border-dashed border-[#234b46] hover:border-[#D4AF37] bg-[#091716]/50 hover:bg-[#133631] text-[11px] sm:text-xs text-stone-300 hover:text-[#D4AF37] transition cursor-pointer text-left">
+                          + Libre (Aprendiz)
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <!-- Tabla de registros del día -->
+    <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-4 sm:p-6 space-y-4 shadow-xl">
+      <h2 class="text-base sm:text-lg font-bold text-[#D4AF37]">Registros del Día</h2>
+
+      @if (loading) {
+        <p class="text-xs text-stone-400 py-4 text-center">Cargando registros...</p>
+      } @else if (appointments.length === 0) {
+        <p class="text-xs text-stone-400 py-4 text-center">No hay citas ni cortes registrados para esta fecha.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="text-xs uppercase text-stone-400 border-b border-[#1f443f]">
+                <th class="py-2.5 px-3">Hora</th>
+                <th class="py-2.5 px-3">Cliente</th>
+                <th class="py-2.5 px-3">Servicio</th>
+                <th class="py-2.5 px-3">Silla</th>
+                <th class="py-2.5 px-3">Monto</th>
+                <th class="py-2.5 px-3">Estado</th>
+                <th class="py-2.5 px-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#183834]">
+              @for (appt of appointments; track appt.id) {
+                <tr>
+                  <td class="py-3 px-3 font-bold text-[#D4AF37] whitespace-nowrap">
+                    {{ formatAppointmentTime(appt.start_time) }}
+                  </td>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-2.5">
+                      @if (appt.profiles?.avatar_url) {
+                        <img
+                          [src]="appt.profiles?.avatar_url"
+                          [alt]="appt.profiles?.full_name || appt.guest_name || 'Cliente'"
+                          loading="lazy"
+                          class="w-8 h-8 rounded-full object-cover border border-[#D4AF37]/50 shrink-0" />
+                      } @else {
+                        <div class="w-8 h-8 rounded-full bg-[#14332f] border border-[#D4AF37]/50 flex items-center justify-center text-[11px] font-extrabold text-[#D4AF37] shrink-0">
+                          {{ getClientInitials(appt.profiles?.full_name || appt.guest_name) }}
+                        </div>
+                      }
+                      <div class="min-w-0">
+                        <p class="font-bold text-white truncate">{{ appt.profiles?.full_name || appt.guest_name || 'Cliente' }}</p>
+                        @if (appt.profiles?.phone) {
+                          <p class="text-[11px] text-stone-400 truncate">{{ appt.profiles?.phone }}</p>
+                        } @else if (appt.profiles?.email) {
+                          <p class="text-[11px] text-stone-400 truncate">{{ appt.profiles?.email }}</p>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-stone-200">{{ appt.services?.name || 'Servicio' }}</td>
+                  <td class="py-3 px-3 text-stone-300">{{ appt.barber_type === 'owner' ? 'Titular' : 'Aprendiz' }}</td>
+                  <td class="py-3 px-3 font-bold text-[#D4AF37]">${{ appt.price_charged }}</td>
+                  <td class="py-3 px-3 whitespace-nowrap">
+                    <span
+                      class="px-2 py-0.5 rounded text-[11px] font-bold"
+                      [class]="appt.status === 'completed'
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : appt.status === 'scheduled'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-stone-700 text-stone-300'">
+                      {{ appt.status === 'completed' ? 'Completado' : appt.status === 'scheduled' ? 'Pendiente' : appt.status === 'no_show' ? 'No llegó' : 'Cancelado' }}
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
+                    @if (appt.status === 'scheduled') {
+                      @if (pendingConfirm?.apptId === appt.id) {
+                        <div class="inline-flex items-center gap-1.5 rounded-xl bg-[#091716] border border-[#234b46] px-2.5 py-1">
+                          <span class="text-[11px] text-stone-300 font-medium">
+                            {{ pendingConfirm?.status === 'completed' ? '¿Marcar completado?' : '¿Marcar no llegó?' }}
+                          </span>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="confirmPendingAction()"
+                            class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer disabled:opacity-40">
+                            Sí
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="cancelConfirm()"
+                            class="px-2 py-0.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-white text-xs cursor-pointer disabled:opacity-40">
+                            No
+                          </button>
+                        </div>
+                      } @else if (pendingDeleteId === appt.id) {
+                        <div class="inline-flex items-center gap-1.5 rounded-xl bg-[#091716] border border-red-500/40 px-2.5 py-1">
+                          <span class="text-[11px] text-red-200 font-medium">¿Eliminar?</span>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="confirmDelete(appt.id)"
+                            class="px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer disabled:opacity-40">
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="cancelDelete()"
+                            class="px-2 py-0.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-white text-xs cursor-pointer disabled:opacity-40">
+                            No
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="askConfirm(appt, 'completed')"
+                            class="px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer disabled:opacity-40">
+                            Completar
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="askConfirm(appt, 'no_show')"
+                            class="px-2.5 py-1 rounded-lg bg-amber-600/80 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer disabled:opacity-40">
+                            No llegó
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="askDelete(appt.id)"
+                            class="px-2.5 py-1 rounded-lg bg-red-900/70 hover:bg-red-800 text-red-200 text-xs font-bold cursor-pointer disabled:opacity-40">
+                            Eliminar
+                          </button>
+                        </div>
+                      }
+                    } @else {
+                      @if (pendingDeleteId === appt.id) {
+                        <div class="inline-flex items-center gap-1.5 rounded-xl bg-[#091716] border border-red-500/40 px-2.5 py-1">
+                          <span class="text-[11px] text-red-200 font-medium">¿Eliminar?</span>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="confirmDelete(appt.id)"
+                            class="px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer disabled:opacity-40">
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            [disabled]="updatingStatusId === appt.id"
+                            (click)="cancelDelete()"
+                            class="px-2 py-0.5 rounded-lg bg-stone-700 hover:bg-stone-600 text-white text-xs cursor-pointer disabled:opacity-40">
+                            No
+                          </button>
+                        </div>
+                      } @else {
+                        <button
+                          type="button"
+                          [disabled]="updatingStatusId === appt.id"
+                          (click)="askDelete(appt.id)"
+                          class="px-2.5 py-1 rounded-lg bg-red-900/70 hover:bg-red-800 text-red-200 text-xs font-bold cursor-pointer disabled:opacity-40">
+                          Eliminar
+                        </button>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- PESTAÑA 2: REGISTRO RÁPIDO (WALK-IN) -->
+  @if (activeAdminTab === 'walkin') {
+    <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-5 sm:p-6 space-y-4 max-w-2xl shadow-xl">
+      <div>
+        <h2 class="text-lg font-bold text-[#D4AF37]">Registro Rápido (Walk-in)</h2>
+        <p class="text-xs text-stone-400">Registra cortes hechos sin cita previa.</p>
+      </div>
+
+      @if (walkInMsg) {
+        <div class="p-3 rounded-xl text-xs border" [class]="walkInError ? 'bg-red-900/30 border-red-500/40 text-red-200' : 'bg-emerald-900/30 border-emerald-500/40 text-emerald-200'">
+          {{ walkInMsg }}
+        </div>
+      }
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs uppercase text-stone-400 mb-1">Cliente o referencia</label>
+          <input type="text" [(ngModel)]="walkInClientName" placeholder="Ej. Juan Pérez" class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase text-stone-400 mb-1">Silla</label>
+          <select [(ngModel)]="walkInBarber" (change)="updateWalkInPrice()" class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2.5 text-sm text-white">
+            <option value="owner">Barbero Titular</option>
+            <option value="apprentice">Aprendiz</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs uppercase text-stone-400 mb-1">Servicio</label>
+          <select [(ngModel)]="walkInServiceId" (change)="updateWalkInPrice()" class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2.5 text-sm text-white">
+            @for (srv of services; track srv.id) {
+              <option [value]="srv.id">{{ srv.name }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs uppercase text-stone-400 mb-1">Cobro ($)</label>
+          <input type="number" [(ngModel)]="walkInPrice" class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        </div>
+      </div>
+
+      <button type="button" [disabled]="submittingWalkIn" (click)="registerWalkIn()" class="bg-[#D4AF37] hover:bg-[#e5c14b] disabled:opacity-40 text-[#091716] font-extrabold px-6 py-3 rounded-xl transition cursor-pointer">
+        {{ submittingWalkIn ? 'Registrando...' : 'Registrar Corte' }}
+      </button>
+    </section>
+  }
+
+  <!-- PESTAÑA 3: ESCÁNER QR -->
+  @if (activeAdminTab === 'qr') {
+    <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-5 sm:p-6 space-y-4 max-w-xl shadow-xl">
+      <div>
+        <h2 class="text-lg font-bold text-[#D4AF37]">Canjear Código QR de Lealtad</h2>
+        <p class="text-xs text-stone-400">Escanea con cámara o ingresa el código manual (ej. RN-XXXXXX).</p>
+      </div>
+
+      <div class="flex gap-2">
+        <input type="text" [(ngModel)]="qrInput" placeholder="Código QR..." class="flex-1 bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2.5 text-sm text-white uppercase" />
+        <button type="button" (click)="redeemQrCode(qrInput)" class="px-4 py-2.5 rounded-xl bg-[#D4AF37] text-[#091716] font-extrabold text-xs cursor-pointer">Canjear</button>
+        <button type="button" (click)="toggleScanner()" class="px-4 py-2.5 rounded-xl bg-[#14332f] border border-[#26544e] text-[#D4AF37] font-bold text-xs cursor-pointer">
+          {{ scannerActive ? 'Detener' : 'Cámara' }}
+        </button>
+      </div>
+
+      <div id="qr-reader" class="rounded-xl overflow-hidden bg-[#091716]"></div>
+
+      @if (qrFeedback) {
+        <div class="p-3 rounded-xl text-xs border" [class]="qrError ? 'bg-red-900/30 border-red-500/40 text-red-200' : 'bg-emerald-900/30 border-emerald-500/40 text-emerald-200'">
+          {{ qrFeedback }}
+        </div>
+      }
+    </section>
+  }
+
+  <!-- PESTAÑA 4: CLIENTES Y PROMOCIONES (MÁX. 10 AL AZAR, SIN ACUMULAR) -->
+  @if (activeAdminTab === 'clients') {
+    <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-5 sm:p-6 space-y-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-[#D4AF37]">Buscador de Clientes y Promociones</h2>
+          <p class="text-xs text-stone-400">Consulta clientes registrados, cortes acumulados (5 cortes = 1 gratis) y códigos QR activos · Máx. 10 al azar.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            [(ngModel)]="clientSearch"
+            placeholder="Buscar por nombre, correo, tel o código..."
+            class="bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#D4AF37]" />
+          <button
+            type="button"
+            [disabled]="loadingClients"
+            (click)="loadClientsDirectory()"
+            class="px-3.5 py-2 rounded-xl bg-[#14332f] hover:bg-[#1b443f] border border-[#26544e] text-xs font-bold text-[#D4AF37] whitespace-nowrap cursor-pointer disabled:opacity-50">
+            {{ loadingClients ? 'Cargando...' : 'Refrescar 10' }}
+          </button>
+        </div>
+      </div>
+
+      @if (selectedClient) {
+        <div class="rounded-xl bg-[#091716] border border-[#D4AF37]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            @if (selectedClient.avatar_url) {
+              <img [src]="selectedClient.avatar_url" [alt]="selectedClient.full_name" loading="lazy" class="w-11 h-11 rounded-full object-cover border border-[#D4AF37] shrink-0" />
+            } @else {
+              <div class="w-11 h-11 rounded-full bg-[#14332f] border border-[#D4AF37] flex items-center justify-center text-sm font-extrabold text-[#D4AF37] shrink-0">
+                {{ getClientInitials(selectedClient.full_name) }}
+              </div>
+            }
+            <div class="space-y-0.5 min-w-0">
+              <p class="text-sm font-bold text-white truncate">{{ selectedClient.full_name }}</p>
+              <p class="text-xs text-stone-400 truncate">{{ selectedClient.phone || selectedClient.email || 'Sin contacto' }}</p>
+              <p class="text-xs text-stone-300">
+                Cortes: <strong class="text-[#D4AF37]">{{ selectedClient.completed_cuts }}</strong> ·
+                Canjes realizados: <strong class="text-emerald-300">{{ selectedClient.redeemed_count }}</strong>
+              </p>
+              <p class="text-xs text-emerald-300">
+                Códigos activos: {{ selectedClient.active_codes.length > 0 ? selectedClient.active_codes.join(', ') : 'Ninguno' }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              (click)="selectClientForQr(selectedClient)"
+              class="px-3 py-1.5 rounded-lg bg-[#D4AF37] text-[#091716] text-xs font-extrabold cursor-pointer">
+              Ir a Canjear QR
+            </button>
+            <button
+              type="button"
+              (click)="selectedClient = null"
+              class="text-xs text-stone-400 hover:text-white underline cursor-pointer">
+              Cerrar detalle
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (loadingClients) {
+        <p class="text-xs text-amber-300 py-6 text-center">Cargando clientes...</p>
+      } @else if (getFilteredClients().length === 0) {
+        <p class="text-xs text-stone-400 py-6 text-center">No se encontraron clientes registrados con ese filtro.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="text-xs uppercase text-stone-400 border-b border-[#1f443f]">
+                <th class="py-2.5 px-3">Cliente</th>
+                <th class="py-2.5 px-3">Cortes</th>
+                <th class="py-2.5 px-3">Lealtad</th>
+                <th class="py-2.5 px-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#183834]">
+              @for (client of getFilteredClients(); track client.id) {
+                <tr>
+                  <td class="py-3 px-3">
+                    <div class="flex items-center gap-2.5">
+                      @if (client.avatar_url) {
+                        <img
+                          [src]="client.avatar_url"
+                          [alt]="client.full_name"
+                          loading="lazy"
+                          class="w-9 h-9 rounded-full object-cover border border-[#D4AF37]/60 shrink-0" />
+                      } @else {
+                        <div class="w-9 h-9 rounded-full bg-[#14332f] border border-[#D4AF37]/60 flex items-center justify-center text-xs font-extrabold text-[#D4AF37] shrink-0">
+                          {{ getClientInitials(client.full_name) }}
+                        </div>
+                      }
+                      <div class="min-w-0">
+                        <p class="font-bold text-white truncate">{{ client.full_name }}</p>
+                        <p class="text-[11px] text-stone-400 truncate">{{ client.phone || client.email || 'Sin contacto' }}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3">
+                    <p class="font-bold text-[#D4AF37]">Cortes: {{ client.completed_cuts }}</p>
+                    <p class="text-[11px] text-stone-400">Canjes: {{ client.redeemed_count }}</p>
+                  </td>
+                  <td class="py-3 px-3">
+                    @if (client.active_codes.length > 0) {
+                      <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                        QR: {{ client.active_codes[0] }}
+                      </span>
+                    } @else if (client.completed_cuts >= 5) {
+                      <span class="px-2 py-0.5 rounded bg-[#D4AF37]/20 text-[#D4AF37] text-[11px] font-bold">
+                        Corte gratis disponible
+                      </span>
+                    } @else {
+                      <span class="text-stone-400 text-xs">
+                        {{ client.completed_cuts }} / 5 cortes para 1 corte gratis 
+                      </span>
+                    }
+                  </td>
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      (click)="selectClientForQr(client)"
+                      class="px-3 py-1.5 rounded-lg bg-[#14332f] hover:bg-[#1b443f] border border-[#26544e] text-xs font-bold text-[#D4AF37] cursor-pointer">
+                      Ver / QR
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

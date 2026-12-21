@@ -1,0 +1,253 @@
+<div class="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6 sm:space-y-8">
+  <div class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-5 sm:p-6 shadow-xl">
+    <span class="text-xs font-bold uppercase tracking-widest text-[#D4AF37]">Agendar Cita</span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Barbería R Navajas</h1>
+    <p class="text-xs sm:text-sm text-stone-400 mt-1">
+      Toca un espacio libre en la silla que prefieras para apartar tu turno.
+    </p>
+  </div>
+
+  @if (feedbackMsg && !bookingModalOpen) {
+    <div
+      class="p-3.5 rounded-xl text-xs border"
+      [class]="feedbackError
+        ? 'bg-red-900/30 border-red-500/40 text-red-200'
+        : 'bg-emerald-900/30 border-emerald-500/40 text-emerald-200'">
+      {{ feedbackMsg }}
+    </div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+    <!-- Columna principal: Tabla de 2 sillas tipo escuela -->
+    <div class="lg:col-span-2 rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-4 sm:p-6 space-y-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#1f443f] pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#D4AF37]">Horarios del Día Disponibles</h2>
+          <p class="text-xs text-stone-400">
+            Lun–Sáb: 10:00 AM – 9:00 PM (Comida 4:00 PM – 5:00 PM) · Dom: 7:00 AM – 3:00 PM.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-xl bg-[#091716]/90 border border-[#234b46] px-3 py-1.5 shrink-0">
+          <label class="text-xs text-stone-400">Fecha:</label>
+          <input
+            type="date"
+            [min]="minDate"
+            [(ngModel)]="selectedDate"
+            (change)="loadDayGrid()"
+            class="bg-[#0d2421] border border-[#234b46] rounded-lg px-2.5 py-1 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+        </div>
+      </div>
+
+      @if (loadingSlots) {
+        <p class="text-xs text-amber-300 py-8 text-center rounded-xl bg-[#091716] border border-[#234b46]">
+          Cargando disponibilidad de ambas sillas...
+        </p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="text-xs uppercase text-stone-400 border-b border-[#1f443f]">
+                <th class="py-2.5 px-2 sm:px-3 w-24 sm:w-36">Hora</th>
+                <th class="py-2.5 px-2 sm:px-3">Silla Titular</th>
+                <th class="py-2.5 px-2 sm:px-3">Silla Aprendiz</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#183834]">
+              @for (slot of timeSlots; track slot) {
+                @if (isLunchSlot(slot)) {
+                  <tr class="bg-[#091716]/70">
+                    <td class="py-3 px-2 sm:px-3 font-bold text-stone-400 whitespace-nowrap text-xs sm:text-sm">4:00 PM – 5:00 PM</td>
+                    <td colspan="2" class="py-3 px-2 sm:px-3 text-center text-xs font-semibold text-stone-400 tracking-wide">
+                      Hora de Comida (4:00 PM – 5:00 PM)
+                    </td>
+                  </tr>
+                } @else {
+                  @let ownerState = getSlotState(slot, 'owner');
+                  @let apprenticeState = getSlotState(slot, 'apprentice');
+                  @if (ownerState !== 'closed' || apprenticeState !== 'closed') {
+                    <tr>
+                      <td class="py-2.5 px-2 sm:px-3 font-bold text-[#D4AF37] align-top whitespace-nowrap text-xs sm:text-sm">
+                        {{ formatSlot12h(slot) }}
+                      </td>
+
+                      <!-- Silla Titular -->
+                      <td class="py-2 px-1.5 sm:px-3 align-top">
+                        @if (ownerState === 'free') {
+                          <button
+                            type="button"
+                            (click)="openBookingModalAtSlot(slot, 'owner')"
+                            class="w-full rounded-xl p-2 sm:p-2.5 border border-dashed border-[#234b46] hover:border-[#D4AF37] bg-[#091716]/50 hover:bg-[#133631] text-[11px] sm:text-xs text-stone-300 hover:text-[#D4AF37] transition cursor-pointer text-left">
+                            + Libre (Titular)
+                          </button>
+                        } @else if (ownerState === 'busy') {
+                          <div class="w-full rounded-xl p-2 sm:p-2.5 border border-stone-700/60 bg-stone-900/70 text-[11px] sm:text-xs text-stone-500">
+                            Ocupado
+                          </div>
+                        } @else {
+                          <div class="w-full rounded-xl p-2 sm:p-2.5 border border-[#183834]/60 bg-[#091716]/30 text-[11px] sm:text-xs text-stone-600">
+                            Cerrado
+                          </div>
+                        }
+                      </td>
+
+                      <!-- Silla Aprendiz -->
+                      <td class="py-2 px-1.5 sm:px-3 align-top">
+                        @if (apprenticeState === 'free') {
+                          <button
+                            type="button"
+                            (click)="openBookingModalAtSlot(slot, 'apprentice')"
+                            class="w-full rounded-xl p-2 sm:p-2.5 border border-dashed border-[#234b46] hover:border-[#D4AF37] bg-[#091716]/50 hover:bg-[#133631] text-[11px] sm:text-xs text-stone-300 hover:text-[#D4AF37] transition cursor-pointer text-left">
+                            + Libre (Aprendiz)
+                          </button>
+                        } @else if (apprenticeState === 'busy') {
+                          <div class="w-full rounded-xl p-2 sm:p-2.5 border border-stone-700/60 bg-stone-900/70 text-[11px] sm:text-xs text-stone-500">
+                            Ocupado
+                          </div>
+                        } @else {
+                          <div class="w-full rounded-xl p-2 sm:p-2.5 border border-[#183834]/60 bg-[#091716]/30 text-[11px] sm:text-xs text-stone-600">
+                            Cerrado
+                          </div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- Columna lateral: Mis Citas + QR de lealtad -->
+    <div class="space-y-6">
+      <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#234b46] p-5 space-y-3 shadow-xl">
+        <h2 class="text-base font-bold text-[#D4AF37] border-b border-[#1f443f] pb-2">Mis Citas</h2>
+
+        @if (myAppointments.length === 0) {
+          <p class="text-xs text-stone-400 py-4 text-center">Aún no tienes citas registradas.</p>
+        } @else {
+          <div class="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
+            @for (appt of myAppointments; track appt.id) {
+              <div class="rounded-xl bg-[#091716]/90 border border-[#234b46] p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-bold text-[#D4AF37]">{{ formatApptDateTime(appt) }}</p>
+                  <span
+                    class="text-[10px] uppercase font-bold px-2 py-0.5 rounded"
+                    [class]="appt.status === 'scheduled'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : appt.status === 'completed'
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-stone-700 text-stone-300'">
+                    {{ appt.status === 'scheduled' ? 'Agendada' : appt.status === 'completed' ? 'Completada' : 'Cancelada' }}
+                  </span>
+                </div>
+                <p class="text-xs font-semibold text-white">{{ appt.services?.name || 'Servicio' }}</p>
+                <p class="text-[11px] text-stone-400">
+                  Silla: {{ appt.barber_type === 'owner' ? 'Titular' : 'Aprendiz' }} · ${{ appt.price_charged }}
+                </p>
+                @if (appt.status === 'scheduled') {
+                  <button
+                    type="button"
+                    (click)="cancelAppointment(appt.id)"
+                    class="text-[11px] text-red-300 hover:text-red-200 underline cursor-pointer">
+                    Cancelar cita
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      @if (activeReward) {
+        <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#D4AF37]/50 p-5 text-center space-y-3 shadow-xl">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#D4AF37]">Corte Gratis Desbloqueado</p>
+          <div class="inline-block bg-white p-3 rounded-xl">
+            <qrcode [qrdata]="activeReward.redeem_code" [width]="140" [errorCorrectionLevel]="'M'"></qrcode>
+          </div>
+          <p class="text-sm font-extrabold text-white tracking-widest">{{ activeReward.redeem_code }}</p>
+        </section>
+      }
+    </div>
+  </div>
+
+  <!-- Ventanita / Modal al tocar un espacio libre -->
+  @if (bookingModalOpen) {
+    <div
+      class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      (click)="closeBookingModal()">
+      <div
+        class="w-full max-w-md rounded-2xl bg-gradient-to-br from-[#102e2a] via-[#0d2421] to-[#091716] border border-[#D4AF37]/60 p-6 space-y-5 shadow-2xl"
+        (click)="$event.stopPropagation()">
+        <div class="flex items-start justify-between gap-3 border-b border-[#1f443f] pb-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-[#D4AF37]">Confirmar Espacio</span>
+            <h3 class="text-lg font-extrabold text-white">
+              {{ selectedTime ? formatSlot12h(selectedTime) : 'Elige una hora' }} · {{ selectedBarber === 'owner' ? 'Titular' : 'Aprendiz' }}
+            </h3>
+            <p class="text-xs text-stone-400">Fecha: {{ selectedDate }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="closeBookingModal()"
+            class="text-xs text-stone-400 hover:text-white px-2 py-1 rounded-lg border border-[#234b46] cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-stone-300">
+            Selecciona el servicio
+          </label>
+          <select
+            [(ngModel)]="selectedServiceId"
+            class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]">
+            @for (srv of services; track srv.id) {
+              <option [value]="srv.id">
+                {{ srv.name }} — ${{ selectedBarber === 'owner' ? srv.owner_price : srv.apprentice_price }}
+              </option>
+            }
+          </select>
+          @if (selectedService) {
+            <p class="text-xs text-stone-400">
+              Duración estimada: ~{{ selectedService.duration_minutes }} min · Total:
+              <strong class="text-[#D4AF37]">${{ selectedServicePrice }}</strong>
+            </p>
+          }
+        </div>
+
+        <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-200">
+          <strong>Tolerancia:</strong> 5 a 10 minutos para llegar y no recorrer los demás turnos.
+        </div>
+
+        @if (feedbackMsg) {
+          <div
+            class="p-3 rounded-xl text-xs border"
+            [class]="feedbackError
+              ? 'bg-red-900/30 border-red-500/40 text-red-200'
+              : 'bg-emerald-900/30 border-emerald-500/40 text-emerald-200'">
+            {{ feedbackMsg }}
+          </div>
+        }
+
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="closeBookingModal()"
+            class="flex-1 bg-[#14332f] hover:bg-[#1b443f] text-stone-200 font-semibold py-3 rounded-xl border border-[#26544e] transition cursor-pointer">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            [disabled]="submitting || !selectedServiceId || !selectedTime"
+            (click)="confirmBooking()"
+            class="flex-1 bg-[#D4AF37] hover:bg-[#e5c14b] disabled:opacity-40 disabled:cursor-not-allowed text-[#091716] font-extrabold py-3 rounded-xl transition cursor-pointer">
+            {{ submitting ? 'Agendando...' : 'Confirmar Cita' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

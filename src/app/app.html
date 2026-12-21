@@ -1,1 +1,116 @@
-<router-outlet></router-outlet>
+<div class="min-h-screen bg-[#091716] text-stone-100 flex flex-col font-sans relative overflow-x-hidden">
+  <!-- FONDO GLOBAL DE BARBERÍA (TODAS LAS RUTAS) -->
+  <div
+    class="pointer-events-none fixed inset-0 z-0 select-none bg-repeat opacity-[0.07]"
+    style="background-size: 240px 240px; background-image: url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22240%22 viewBox=%220 0 240 240%22><g fill=%22none%22 stroke=%22%23D4AF37%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22M26 52l38-20c4-2 8 2 5 6L52 64 26 52z%22/><circle cx=%2222%22 cy=%2254%22 r=%225%22/><path d=%22M52 64l18 14%22/><circle cx=%22146%22 cy=%2268%22 r=%226%22/><circle cx=%22176%22 cy=%2268%22 r=%226%22/><path d=%22M150 63l24-31M172 63l-24-31%22/><rect x=%2244%22 y=%22156%22 width=%2266%22 height=%2210%22 rx=%222%22/><path d=%22M50 166v12M58 166v12M66 166v12M74 166v12M82 166v12M90 166v12M98 166v12M104 166v12%22/><rect x=%22164%22 y=%22134%22 width=%2216%22 height=%2254%22 rx=%224%22/><path d=%22M161 134h22M161 188h22%22/><path d=%22M165 148l14-8M165 162l14-8M165 176l14-8%22/></g></svg>');">
+  </div>
+
+  <!-- RESPLANDORES VERDE ESMERALDA GLOBALES -->
+  <div class="pointer-events-none fixed -left-24 top-10 z-0 h-[28rem] w-[28rem] rounded-full bg-[#1a5247]/35 blur-[130px]"></div>
+  <div class="pointer-events-none fixed -right-24 top-1/2 z-0 h-[28rem] w-[28rem] rounded-full bg-[#134239]/40 blur-[140px]"></div>
+  <div class="pointer-events-none fixed bottom-10 left-1/4 z-0 h-96 w-96 rounded-full bg-[#174a40]/30 blur-[120px]"></div>
+
+  <!-- Navbar -->
+  <header class="relative z-20 border-b border-[#1f4742] bg-[#0c221f]/95 backdrop-blur sticky top-0">
+    <div class="max-w-6xl mx-auto px-4 min-h-16 py-2 flex flex-wrap items-center justify-between gap-4">
+      <!-- Marca -->
+      <a routerLink="/" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="leading-tight">
+          <span class="block text-sm font-extrabold tracking-wider text-[#D4AF37] uppercase group-hover:text-[#e5c14b] transition">
+            Barbería R
+          </span>
+          <span class="block text-[11px] tracking-[0.25em] text-stone-300 uppercase">
+            Navajas
+          </span>
+        </div>
+      </a>
+
+      <!-- Navegación en botones -->
+      <nav class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <a
+          routerLink="/"
+          routerLinkActive="bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/50"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#24524c] bg-[#112e2a] text-stone-200 hover:border-[#D4AF37]/50 hover:text-[#D4AF37] transition">
+          Inicio
+        </a>
+
+        @if (profile) {
+          <a
+            routerLink="/agendar"
+            routerLinkActive="bg-[#D4AF37] text-[#091716] border-[#D4AF37] font-extrabold"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#24524c] bg-[#112e2a] text-stone-200 hover:border-[#D4AF37]/50 hover:text-[#D4AF37] transition">
+            Agendar Cita
+          </a>
+
+          <a
+            routerLink="/perfil"
+            routerLinkActive="bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/50"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#24524c] bg-[#112e2a] text-stone-200 hover:border-[#D4AF37]/50 hover:text-[#D4AF37] transition">
+            Mi Perfil
+          </a>
+
+          @if (profile.role === 'owner' || profile.role === 'apprentice') {
+            <a
+              routerLink="/admin"
+              routerLinkActive="bg-[#D4AF37] text-[#091716] border-[#D4AF37]"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/45 hover:bg-[#D4AF37]/25 transition">
+              Panel Barbero
+            </a>
+          }
+
+          <!-- Separador y sesión -->
+          <div class="flex items-center gap-2 pl-2 ml-1 border-l border-[#234d47]">
+            <a
+              routerLink="/perfil"
+              class="hidden lg:inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium text-stone-300 bg-[#0d2421] border border-[#1d413c] hover:text-[#D4AF37] hover:border-[#D4AF37]/40 transition max-w-[180px] truncate">
+              {{ profile.full_name }}
+            </a>
+
+            <button
+              type="button"
+              (click)="logout()"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#153632] hover:bg-red-950/80 text-stone-200 hover:text-red-200 border border-[#265750] hover:border-red-500/40 transition cursor-pointer">
+              Salir
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            (click)="loginGoogle()"
+            class="bg-[#D4AF37] hover:bg-[#e5c14b] text-[#091716] font-extrabold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer shadow-md">
+            Entrar con Google
+          </button>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido dinámico -->
+  <main class="relative z-10 flex-1">
+    <router-outlet />
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t border-[#1c3d39] bg-[#0b1c1a]/95 py-6 px-4 text-center text-xs text-stone-400 space-y-2">
+    <p class="text-stone-300 font-medium">Barbería R Navajas — Av. Morelos, Calle Benito Juárez, Peñuela</p>
+    <p>WhatsApp: 271-259-34-62 · Tel: 271-366-14-80</p>
+    <div class="flex items-center justify-center gap-4 pt-1">
+      <a
+        href="https://www.instagram.com/reisho_navajas/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-stone-300 hover:text-[#D4AF37] transition underline underline-offset-4">
+        Instagram (@reisho_navajas)
+      </a>
+      <span>·</span>
+      <a
+        href="https://www.tiktok.com/@reishococa"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-stone-300 hover:text-[#D4AF37] transition underline underline-offset-4">
+        TikTok (@reishococa)
+      </a>
+    </div>
+  </footer>
+</div>

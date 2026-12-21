@@ -1,0 +1,159 @@
+<div class="max-w-4xl mx-auto px-4 py-8 space-y-8">
+  @if (!profile) {
+    <div class="rounded-2xl bg-[#0d2421] border border-[#1f443f] p-8 text-center">
+      <p class="text-stone-300">Inicia sesión con Google para ver tu perfil, tus cortes y tu código QR.</p>
+    </div>
+  } @else {
+    <!-- DATOS DE PERFIL (AVATAR, NOMBRE, APELLIDOS Y TELÉFONO) -->
+    <section class="rounded-2xl bg-[#0d2421] border border-[#1f443f] p-6 space-y-5">
+      <div class="border-b border-[#1f443f] pb-4">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#D4AF37]">Cuenta de Cliente</span>
+        <h1 class="text-2xl font-extrabold text-white">Mi Perfil</h1>
+        <p class="text-xs text-stone-400">
+          Personaliza tu perfil a tu gusto y mantén tus datos actualizados para recibir notificaciones sobre tus cortes y promociones.
+        </p>
+      </div>
+
+      <!-- Avatar comprimido a WebP -->
+      <div class="flex items-center gap-4">
+        @if (profile.avatar_url) {
+          <img
+            [src]="profile.avatar_url"
+            alt="Foto de perfil"
+            loading="lazy"
+            class="w-16 h-16 rounded-full object-cover border-2 border-[#D4AF37] shrink-0" />
+        } @else {
+          <div class="w-16 h-16 rounded-full bg-[#14332f] border-2 border-[#D4AF37] flex items-center justify-center text-lg font-extrabold text-[#D4AF37] shrink-0">
+            {{ getInitials(profile.full_name) }}
+          </div>
+        }
+
+        <div class="space-y-1.5">
+          <label class="inline-block px-3.5 py-2 rounded-xl bg-[#14332f] hover:bg-[#1b443f] border border-[#26544e] text-xs font-bold text-[#D4AF37] cursor-pointer transition">
+            {{ uploadingAvatar ? 'Comprimiendo y subiendo...' : 'Cambiar foto de perfil' }}
+            <input
+              type="file"
+              accept="image/*"
+              class="hidden"
+              [disabled]="uploadingAvatar"
+              (change)="onAvatarSelected($event)" />
+          </label>
+          <p class="text-[11px] text-stone-400">Se recorta y comprime automáticamente a 256×256 WebP.</p>
+          @if (avatarMsg) {
+            <p class="text-xs" [class]="avatarError ? 'text-red-300' : 'text-emerald-300'">
+              {{ avatarMsg }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-stone-400 mb-1.5">Nombre</label>
+          <input
+            type="text"
+            [(ngModel)]="firstName"
+            placeholder="Tu nombre"
+            class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-stone-400 mb-1.5">Apellidos</label>
+          <input
+            type="text"
+            [(ngModel)]="lastName"
+            placeholder="Tus apellidos"
+            class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-stone-400 mb-1.5">Teléfono</label>
+          <input
+            type="tel"
+            [(ngModel)]="phone"
+            placeholder="Ej. 271 123 4567"
+            class="w-full bg-[#091716] border border-[#234b46] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]" />
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase tracking-wider text-stone-400 mb-1.5">Correo vinculado</label>
+          <input
+            type="text"
+            [value]="profile.email || ''"
+            disabled
+            class="w-full bg-[#091716]/60 border border-[#1a3733] rounded-xl px-4 py-2.5 text-sm text-stone-400 cursor-not-allowed" />
+        </div>
+      </div>
+
+      @if (saveMsg) {
+        <div
+          class="p-3 rounded-xl text-xs font-medium border"
+          [class]="saveError
+            ? 'bg-red-900/30 border-red-500/40 text-red-200'
+            : 'bg-emerald-900/30 border-emerald-500/40 text-emerald-200'">
+          {{ saveMsg }}
+        </div>
+      }
+
+      <button
+        type="button"
+        [disabled]="saving"
+        (click)="saveProfile()"
+        class="bg-[#D4AF37] hover:bg-[#e5c14b] disabled:opacity-40 text-[#091716] font-extrabold px-6 py-3 rounded-xl transition cursor-pointer">
+        {{ saving ? 'Guardando...' : 'Guardar Cambios' }}
+      </button>
+    </section>
+
+    <!-- PROGRAMA DE LEALTAD Y CÓDIGO QR (5 CORTES = 1 GRATIS) -->
+    <section class="rounded-2xl bg-gradient-to-br from-[#102e2a] to-[#0d2421] border border-[#D4AF37]/40 p-6 shadow-xl">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-2 text-center md:text-left">
+          <span class="text-xs font-bold uppercase tracking-widest text-[#D4AF37]">Programa de Lealtad RN</span>
+          <h2 class="text-2xl font-extrabold text-white">
+            Llevas {{ profile.completed_cuts || 0 }} de 5 cortes
+          </h2>
+          <p class="text-xs sm:text-sm text-stone-200 max-w-md">
+            Al juntar 5 cortes completados se desbloquea tu código QR válido por <strong class="text-[#D4AF37]">1 corte GRATIS</strong>.
+          </p>
+
+          <div class="flex items-center justify-center md:justify-start gap-2.5 pt-2">
+            @for (step of [1, 2, 3, 4, 5]; track step) {
+              <div
+                class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border transition"
+                [class]="(profile.completed_cuts || 0) >= step
+                  ? 'bg-[#D4AF37] text-[#091716] border-[#D4AF37] shadow-md'
+                  : 'bg-[#091716] text-stone-500 border-[#234b46]'">
+                {{ (profile.completed_cuts || 0) >= step ? '✂' : step }}
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (activeReward) {
+          <div class="bg-white p-4 rounded-2xl text-center shadow-lg border-2 border-[#D4AF37]">
+            <qrcode
+              [qrdata]="activeReward.redeem_code"
+              [width]="140"
+              [errorCorrectionLevel]="'M'"></qrcode>
+            <p class="text-[11px] font-bold text-zinc-900 mt-2 tracking-wider">
+              CÓDIGO: {{ activeReward.redeem_code }}
+            </p>
+            <span class="inline-block mt-1 text-[10px] bg-emerald-600 text-white font-semibold px-2 py-0.5 rounded">
+              LISTO PARA CANJEAR
+            </span>
+          </div>
+        } @else {
+          <div class="rounded-xl bg-[#091716]/80 border border-[#1f443f] px-5 py-4 text-center">
+            <p class="text-xs text-stone-400">Te faltan</p>
+            <p class="text-2xl font-extrabold text-[#D4AF37]">
+              {{ (5 - (profile.completed_cuts || 0)) > 0 ? (5 - (profile.completed_cuts || 0)) : 0 }} cortes
+            </p>
+            <p class="text-xs text-stone-400">para generar tu QR</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>
